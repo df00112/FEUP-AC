@@ -28,4 +28,8 @@ print(seriesPostData.isnull().sum())
 print(teamsPostData.isnull().sum())
 
 
+conn = sqlite3.connect('../database/database.db')
 
+teamsData.to_sql('teams', conn, if_exists='replace', index=False)
+
+conn.close()
