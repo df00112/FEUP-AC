@@ -19,6 +19,10 @@ teamsData=pd.read_csv(teamsPath) # main data
 playersTeamsData=pd.read_csv(playersTeamsPath)
 seriesPostData=pd.read_csv(seriesPostPath)
 teamsPostData=pd.read_csv(teamsPostPath)
+
+# rename a column in playersTeamsData
+playersTeamsData.rename(columns={'stint':'playerstint'}, inplace=True)
+playersTeamsData.rename(columns={'GP':'playersGP'}, inplace=True)
 '''
 # see if there are null values
 print(awardsPlayersData.isnull().sum())
@@ -82,10 +86,10 @@ drop_table_query2 = '''
 cursor.execute(drop_table_query)
 cursor.execute(drop_table_query2)
 
-# creating merged tables to make it easier to work with the data
+# Creating tables to make it easier to work with the data
 create_table_query = '''
     CREATE TABLE IF NOT EXISTS merged_players AS
-    SELECT * 
+    SELECT p.pos, p.height, p.weight, p.college, p.collegeOther, p.birthDate, p.deathDate, pt.*, ap.award
     FROM players as p
     LEFT JOIN players_teams as pt ON p.bioID= pt.playerID
     LEFT JOIN awards_players as ap ON p.bioID= ap.playerID AND pt.year= ap.year
@@ -95,7 +99,12 @@ cursor.execute(create_table_query)
 
 create_table_query = '''
     CREATE TABLE IF NOT EXISTS merged_teams AS
-    SELECT * 
+    SELECT t.*,
+    c.coachID,c.stint as cStint,c.won as cWon,c.lost as cLost,c.post_wins,c.post_losses,
+    tp.W AS tpW,
+    tp.L AS tpL,
+    sp.round,sp.series,sp.tmIdWinner,sp.tmIdLoser,sp.W as spW,sp.L as spL,
+    mp.*
     FROM teams as t
     LEFT JOIN coaches as c ON t.tmID= c.tmID AND t.year= c.year 
     LEFT JOIN teams_post as tp ON t.tmID= tp.tmID AND t.year= tp.year
@@ -104,5 +113,24 @@ create_table_query = '''
 '''
 cursor.execute(create_table_query)
 
+drop_column_query = '''
+    ALTER TABLE merged_teams
+    DROP COLUMN 'year:1';
+'''
+cursor.execute(drop_column_query)
+
+drop_column_query = '''
+    ALTER TABLE merged_teams
+    DROP COLUMN 'tmID:1';
+'''
+cursor.execute(drop_column_query)
+
+
+get_table_query = '''
+    SELECT * FROM merged_teams
+'''
+df = pd.read_sql_query(get_table_query, conn)
 
 conn.close()
+
+print(df.info())
