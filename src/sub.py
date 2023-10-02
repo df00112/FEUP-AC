@@ -1,7 +1,12 @@
 import numpy as np
 import pandas as pd
 import sqlite3
-
+from sklearn.preprocessing import LabelEncoder
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+from sklearn.neural_network import MLPClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier
 # data import
 
 awardsPlayersPath="../datasets/awards_players.csv"
@@ -46,7 +51,7 @@ print(teamsPostData.isna().sum())
 print("\n\n\n")
 '''
 
-# Deleting columns 
+# Changing Tables
 
 # we removed these columns because they didn't have any data
 playersData.drop(['firstseason','lastseason'], axis=1, inplace=True)
@@ -60,6 +65,24 @@ teamsData.drop(['lgID'], axis=1, inplace=True)
 seriesPostData.drop(['lgIDWinner','lgIDLoser'], axis=1, inplace=True)
 teamsPostData.drop(['lgID'], axis=1, inplace=True)
 
+# turning the columns 'firstRound', 'semis' and 'finals' into one column
+def calculate_wins(row):
+    if row['finals'] == 'W' :
+        return 3
+    elif row['finals'] == 'L':
+        return 2
+    elif row['semis'] == 'L':
+        return 1
+    elif row['firstRound'] == 'L':
+        return 0
+    return -1
+    
+teamsData.insert(9, 'playoffWins', teamsData.apply(calculate_wins, axis=1))
+#teamsData['playoffWins'] = teamsData.apply(calculate_wins, axis=1)
+
+teamsData.drop(['firstRound'], axis=1, inplace=True)
+teamsData.drop(['semis'], axis=1, inplace=True)
+teamsData.drop(['finals'], axis=1, inplace=True)
 
 
 conn = sqlite3.connect('../sqlite/database.db')
@@ -128,28 +151,76 @@ cursor.execute(drop_column_query)
 get_table_query = '''
     SELECT * FROM merged_teams
 '''
-df = pd.read_sql_query(get_table_query, conn)
+train_data = pd.read_sql_query(get_table_query, conn)
 
 conn.close()
 
-print(df.info())
+print(train_data.info())
 
 
 # check if there are object type columns
 
-print(df.select_dtypes(include=['object']).columns)
+print(train_data.select_dtypes(include=['object']).columns)
 
 # since there are object type columns, we need to convert them to numeric values
 
-from sklearn.preprocessing import LabelEncoder
+
 
 le = LabelEncoder()
 
-objList = df.select_dtypes(include=['object']).columns
+objList = train_data.select_dtypes(include=['object']).columns
 
 for feat in objList:
-    df[feat] = le.fit_transform(df[feat].astype(str))
+    train_data[feat] = le.fit_transform(train_data[feat].astype(str))
 
-print(df.select_dtypes(include=['object']).columns)
+#print(df.select_dtypes(include=['object']).columns)
 
-print(df['tmID'].head(50))
+print(train_data['college'].head(20))
+
+input_names=list(train_data.columns)
+
+""" 
+input_data=train_data[train_data['year']<=8]
+
+input_data.remove('playoff')
+ """
+feature_names=list(train_data.columns)
+feature_names.remove('playoff')
+for i in range(8,10):
+    x_train = train_data[train_data['year']<=i]
+    y_train = x_train['playoff']
+
+    x_train.drop('playoff',axis=1)
+
+    x_test = train_data[train_data['year']==i+1]
+    y_test = x_test['playoff']
+    x_test.drop('playoff',axis=1)
+
+    clf= DecisionTreeClassifier(criterion='entropy', min_weight_fraction_leaf=0.01)
+
+
+    clf.fit(x_train, y_train)
+
+    predictions = clf.predict(x_test)
+    print("MODEL - Dtree")
+    print("year: ",i+1)
+    print(accuracy_score(y_test,predictions)) 
+    #print("Importance features")
+    print(pd.DataFrame(clf.feature_importances_,index=x_train.columns).sort_values(0,ascending=False).head(10))
+
+
+    rc = HistGradientBoostingClassifier(learning_rate=1)
+    rc.fit(x_train, y_train)
+    predictions = rc.predict(x_test)
+    print("MODEL gradient boost")
+    print(accuracy_score(y_test,predictions))
+   
+    
+'''
+(training_inputs,
+ testing_inputs,
+ training_classes,
+ testing_classes) = train_test_split(all_inputs, all_labels, test_size=0.25, random_state=1)
+'''
+
+
