@@ -125,7 +125,6 @@ drop_column_query = '''
 '''
 cursor.execute(drop_column_query)
 
-
 get_table_query = '''
     SELECT * FROM merged_teams
 '''
@@ -134,3 +133,23 @@ df = pd.read_sql_query(get_table_query, conn)
 conn.close()
 
 print(df.info())
+
+
+# check if there are object type columns
+
+print(df.select_dtypes(include=['object']).columns)
+
+# since there are object type columns, we need to convert them to numeric values
+
+from sklearn.preprocessing import LabelEncoder
+
+le = LabelEncoder()
+
+objList = df.select_dtypes(include=['object']).columns
+
+for feat in objList:
+    df[feat] = le.fit_transform(df[feat].astype(str))
+
+print(df.select_dtypes(include=['object']).columns)
+
+print(df['tmID'].head(50))
