@@ -78,11 +78,15 @@ def calculate_wins(row):
     return -1
     
 teamsData.insert(9, 'playoffWins', teamsData.apply(calculate_wins, axis=1))
-#teamsData['playoffWins'] = teamsData.apply(calculate_wins, axis=1)
-
 teamsData.drop(['firstRound'], axis=1, inplace=True)
 teamsData.drop(['semis'], axis=1, inplace=True)
 teamsData.drop(['finals'], axis=1, inplace=True)
+
+# Filling the null values in the columns 'tpW' ,'tpL','spW' and 'spL' with -1
+#teamsData['tpW'].fillna(-1, inplace=True)
+#teamsData['tpL'].fillna(-1, inplace=True)
+#teamsData['spW'].fillna(-1, inplace=True)
+#teamsData['spL'].fillna(-1, inplace=True)
 
 
 conn = sqlite3.connect('../sqlite/database.db')
@@ -148,6 +152,12 @@ drop_column_query = '''
 '''
 cursor.execute(drop_column_query)
 
+update_table_query = '''
+    update merged_Teams set tpW=-1,tpL = -1,spW=-1,spL=-1 where tpL is NULL AND tpW is NULL AND spW is NULL AND spL is NULL ; 
+'''
+
+cursor.execute(update_table_query)
+conn.commit()
 get_table_query = '''
     SELECT * FROM merged_teams
 '''
@@ -155,12 +165,12 @@ train_data = pd.read_sql_query(get_table_query, conn)
 
 conn.close()
 
-print(train_data.info())
-
+#print(train_data.info())
+#print(train_data['college'].head(20))
 
 # check if there are object type columns
 
-print(train_data.select_dtypes(include=['object']).columns)
+#print(train_data.select_dtypes(include=['object']).columns)
 
 # since there are object type columns, we need to convert them to numeric values
 
@@ -175,7 +185,7 @@ for feat in objList:
 
 #print(df.select_dtypes(include=['object']).columns)
 
-print(train_data['college'].head(20))
+#print(train_data['round'].head(20))
 
 input_names=list(train_data.columns)
 
@@ -184,6 +194,7 @@ input_data=train_data[train_data['year']<=8]
 
 input_data.remove('playoff')
  """
+""" 
 feature_names=list(train_data.columns)
 feature_names.remove('playoff')
 for i in range(8,10):
@@ -215,7 +226,7 @@ for i in range(8,10):
     print("MODEL gradient boost")
     print(accuracy_score(y_test,predictions))
    
-    
+"""
 '''
 (training_inputs,
  testing_inputs,
