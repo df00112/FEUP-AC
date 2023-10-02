@@ -152,6 +152,7 @@ drop_column_query = '''
 '''
 cursor.execute(drop_column_query)
 
+# Filling the null values in the columns 'tpW' ,'tpL','spW' and 'spL' with -1 to indicate that we don't have the info for that player
 update_table_query = '''
     update merged_Teams set tpW=-1,tpL = -1,spW=-1,spL=-1 where tpL is NULL AND tpW is NULL AND spW is NULL AND spL is NULL ; 
 '''
@@ -194,10 +195,9 @@ input_data=train_data[train_data['year']<=8]
 
 input_data.remove('playoff')
  """
-""" 
-feature_names=list(train_data.columns)
-feature_names.remove('playoff')
-for i in range(8,10):
+
+
+for i in range(4,10):
     x_train = train_data[train_data['year']<=i]
     y_train = x_train['playoff']
 
@@ -217,7 +217,7 @@ for i in range(8,10):
     print("year: ",i+1)
     print(accuracy_score(y_test,predictions)) 
     #print("Importance features")
-    print(pd.DataFrame(clf.feature_importances_,index=x_train.columns).sort_values(0,ascending=False).head(10))
+    #print(pd.DataFrame(clf.feature_importances_,index=x_train.columns).sort_values(0,ascending=False).head(10))
 
 
     rc = HistGradientBoostingClassifier(learning_rate=1)
@@ -226,7 +226,7 @@ for i in range(8,10):
     print("MODEL gradient boost")
     print(accuracy_score(y_test,predictions))
    
-"""
+
 '''
 (training_inputs,
  testing_inputs,
