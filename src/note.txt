@@ -1,0 +1,65 @@
+features that might matter
+
+players_teams:
+    - "playerID"            - n
+    - "year"                - y
+    - "stint"               - 
+    - "tmID"                - y
+    - "lgID"                - n
+    - "GP"                  - 
+    - "GS"                  - 
+    - "minutes"             - n?
+    - "points"              - y?
+    - "oRebounds"           -
+    - "dRebounds"           -
+    - "rebounds"            -
+    - "assists"             -
+    - "steals"              - y?
+    - "blocks"              - y?
+    - "turnovers"           - y
+    - "PF"                  - n? Power front
+    - "fgAttempted"         - y? field goal attempt
+    - "fgMade"              - y?
+    - "ftAttempted"         -
+    - "ftMade"              -
+    - "threeAttempted"
+    - "threeMade"
+    - "dq"
+    - "PostGP"
+    - "PostGS"
+    - "PostMinutes"
+    - "PostPoints"
+    - "PostoRebounds"
+    - "PostdRebounds"
+    - "PostRebounds"
+    - "PostAssists"
+    - "PostSteals"
+    - "PostBlocks"
+    - "PostTurnovers"
+    - "PostPF"
+    - "PostfgAttempted"
+    - "PostfgMade"
+    - "PostftAttempted"
+    - "PostftMade"
+    - "PostthreeAttempted"
+    - "PostthreeMade"
+    - "PostDQ"
+
+players:
+    - "bioID"           - nao interessa, necessario para juntar dados
+    - "pos"             - nao interessa
+    - "firstseason"     - nao interessa, 0 em todos
+    - "lastseason"      - nao interessa, 0 em todos
+    - "height"          - nao interessa/media dos jogadores da equipa num ano
+    - "weight"          - nao interessa/media dos jogadores da equipa num ano
+    - "college"         - n?
+    - "collegeOther"    - n?
+    - "birthDate"       - nao interessa
+    - "deathDate"       - nao interessa
+
+
+awards_players:
+    - "playerID"        - nao interessa, mas necessario para reconhecer awards_players
+    - "award"           - contar quantas awards uma equipa teve
+    - "year"            - para juncao de dados
+    - "lgID"            - para juncao de dados

@@ -235,3 +235,8 @@ for i in range(4,10):
 '''
 
 
+'''
+equipa e ano - keys essenciais
+jogador nao e mt relevante, mas as estatisticas das equipas
+modelos e valores -1
+'''
