@@ -118,11 +118,98 @@ create_table_query = '''
     CREATE TABLE IF NOT EXISTS merged_players AS
     SELECT p.pos, p.height, p.weight, p.college, p.collegeOther, p.birthDate, p.deathDate, pt.*, ap.award
     FROM players as p
-    LEFT JOIN players_teams as pt ON p.bioID= pt.playerID
+    INNER JOIN players_teams as pt ON p.bioID= pt.playerID
     LEFT JOIN awards_players as ap ON p.bioID= ap.playerID AND pt.year= ap.year
 '''
 cursor.execute(create_table_query)
 
+
+get_table_query = '''
+    SELECT * FROM merged_players
+'''
+
+merged_players = pd.read_sql_query(get_table_query, conn)
+
+merged_players.info()
+
+# group the columns by team and year and obtain the mean of the points of the players in that team
+points= merged_players.groupby(['tmID','year'])['points'].mean()
+oRebounds= merged_players.groupby(['tmID','year'])['oRebounds'].mean()
+dRebounds=merged_players.groupby(['tmID','year'])['dRebounds'].mean()
+assists=merged_players.groupby(['tmID','year'])['assists'].mean()
+steals=merged_players.groupby(['tmID','year'])['steals'].mean()
+blocks=merged_players.groupby(['tmID','year'])['blocks'].mean()
+turnovers=merged_players.groupby(['tmID','year'])['turnovers'].mean()
+pf = merged_players.groupby(['tmID','year'])['PF'].mean()
+dq = merged_players.groupby(['tmID','year'])['dq'].mean()
+# new column fg% and ft% and three% defined as the ratio between the made and attempted shots
+
+merged_players['fg%'] = (merged_players['fgMade']/merged_players['fgAttempted']).fillna(0)
+merged_players['ft%'] = (merged_players['ftMade']/merged_players['ftAttempted']).fillna(0)
+merged_players['three%'] = (merged_players['threeMade']/merged_players['threeAttempted']).fillna(0)
+
+fg=merged_players.groupby(['tmID','year'])['fg%'].mean()
+ft=merged_players.groupby(['tmID','year'])['ft%'].mean()
+three=merged_players.groupby(['tmID','year'])['three%'].mean()
+
+# replicate above for POST SEASON
+points_post= merged_players.groupby(['tmID','year'])['PostPoints'].mean()
+oRebounds_post= merged_players.groupby(['tmID','year'])['PostoRebounds'].mean()
+dRebounds_post=merged_players.groupby(['tmID','year'])['PostdRebounds'].mean()
+assists_post=merged_players.groupby(['tmID','year'])['PostAssists'].mean()
+steals_post=merged_players.groupby(['tmID','year'])['PostSteals'].mean()
+blocks_post=merged_players.groupby(['tmID','year'])['PostBlocks'].mean()
+turnovers_post=merged_players.groupby(['tmID','year'])['PostTurnovers'].mean()
+
+# new column fg% and ft% and three% defined as the ratio between the made and attempted shots
+merged_players['fgPost%'] = (merged_players['PostfgMade']/merged_players['PostfgAttempted']).fillna(0)
+merged_players['ftPost%'] = (merged_players['PostftMade']/merged_players['PostftAttempted']).fillna(0)
+merged_players['threePost%'] =(merged_players['PostthreeMade']/merged_players['PostthreeAttempted']).fillna(0)
+
+fg_post=merged_players.groupby(['tmID','year'])['fgPost%'].mean()
+ft_post=merged_players.groupby(['tmID','year'])['ftPost%'].mean()
+three_post=merged_players.groupby(['tmID','year'])['threePost%'].mean()
+
+postPF = merged_players.groupby(['tmID','year'])['PostPF'].mean()
+postDQ = merged_players.groupby(['tmID','year'])['PostDQ'].mean()
+
+height = merged_players.groupby(['tmID','year'])['height'].mean()
+weight = merged_players.groupby(['tmID','year'])['weight'].mean()
+
+numOfAwards = merged_players.groupby(['tmID','year'])['award'].count()
+
+
+#join everything into teams table joining on team and year
+teamsData = pd.merge(teamsData,points,how='left',on=['tmID','year'])
+# teamsData['playersPoints']=points
+# do the same for all the other columns
+teamsData = pd.merge(teamsData,oRebounds,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,dRebounds,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,assists,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,steals,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,blocks,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,turnovers,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,pf,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,dq,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,fg,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,ft,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,three,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,points_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,oRebounds_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,dRebounds_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,assists_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,steals_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,blocks_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,turnovers_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,postPF,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,postDQ,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,fg_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,ft_post,how='left',on=['tmID','year'])
+teamsData = pd.merge(teamsData,three_post,how='left',on=['tmID','year'])
+
+
+
+#print(teamsData[['year','tmID','points']].head(20))
 
 create_table_query = '''
     CREATE TABLE IF NOT EXISTS merged_teams AS
@@ -136,7 +223,6 @@ create_table_query = '''
     LEFT JOIN coaches as c ON t.tmID= c.tmID AND t.year= c.year 
     LEFT JOIN teams_post as tp ON t.tmID= tp.tmID AND t.year= tp.year
     LEFT JOIN series_post as sp ON t.year= sp.year AND (t.tmID= sp.tmIDwinner OR t.tmID= sp.tmIDLoser)
-    LEFT JOIN merged_players as mp ON t.tmID= mp.tmID AND t.year= mp.year
 '''
 cursor.execute(create_table_query)
 
@@ -159,6 +245,9 @@ update_table_query = '''
 
 cursor.execute(update_table_query)
 conn.commit()
+
+
+
 get_table_query = '''
     SELECT * FROM merged_teams
 '''
@@ -166,8 +255,8 @@ train_data = pd.read_sql_query(get_table_query, conn)
 
 conn.close()
 
-#print(train_data.info())
-#print(train_data['college'].head(20))
+print(train_data.info())
+# print(train_data['college'].head(20))
 
 # check if there are object type columns
 
@@ -175,7 +264,7 @@ conn.close()
 
 # since there are object type columns, we need to convert them to numeric values
 
-
+'''
 
 le = LabelEncoder()
 
@@ -226,7 +315,7 @@ for i in range(4,10):
     print("MODEL gradient boost")
     print(accuracy_score(y_test,predictions))
    
-
+'''
 '''
 (training_inputs,
  testing_inputs,
