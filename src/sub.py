@@ -253,27 +253,27 @@ for feat in objList:
 
 input_names=list(train_data.columns)
 
-for i in range(8,10):
+for i in range(9,10):
     x_train = train_data[train_data['year']<=i]
     y_train = x_train['playoff']
-
     x_train=x_train.drop('playoff',axis=1)
-
+    
+    #x_train.to_csv('x_train.csv', index=False)
+    #y_train.to_csv('y_train.csv', index=False)
     x_test = train_data[train_data['year']==i+1]
     y_test = x_test['playoff']
     x_test=x_test.drop('playoff',axis=1)
+    #x_test.to_csv('x_test.csv', index=False)
+    #y_test.to_csv('y_test.csv', index=False)
 
-    clf= DecisionTreeClassifier(criterion='log_loss',min_samples_leaf=10,min_samples_split=10)
-
-
+    clf= DecisionTreeClassifier(min_samples_leaf=50,min_samples_split=30)
     clf.fit(x_train, y_train)
-
     predictions = clf.predict(x_test)
     print("MODEL - Dtree")
     print("year: ",i+1)
     print(accuracy_score(y_test,predictions)) 
-    #print("Importance features")
-    #print(pd.DataFrame(clf.feature_importances_,index=x_train.columns).sort_values(0,ascending=False).head(10))
+    print("Importance features")
+    print(pd.DataFrame(clf.feature_importances_,index=x_train.columns).sort_values(0,ascending=False).head(10))
 
 
     rc = HistGradientBoostingClassifier(learning_rate=1)
@@ -281,3 +281,9 @@ for i in range(8,10):
     predictions = rc.predict(x_test)
     print("MODEL gradient boost")
     print(accuracy_score(y_test,predictions))
+
+    mlp = MLPClassifier(hidden_layer_sizes=(100,100,100), max_iter=1000)
+    mlp.fit(x_train,y_train)
+    predictions = mlp.predict(x_test)
+    print("MODEL MLP")
+    print(accuracy_score(y_test,predictions)) 
