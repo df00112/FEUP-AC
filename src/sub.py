@@ -178,75 +178,50 @@ weight = merged_players.groupby(['tmID','year'])['weight'].mean()
 
 numOfAwards = merged_players.groupby(['tmID','year'])['award'].count()
 
+list_of_columns = [points, oRebounds, dRebounds, assists, steals, blocks, turnovers, pf, dq, fg, ft, three, points_post, oRebounds_post, dRebounds_post, assists_post, steals_post, blocks_post, turnovers_post, postPF, postDQ, fg_post, ft_post, three_post, height, weight, numOfAwards]
 
+for column in list_of_columns:
+    teamsData = pd.merge(teamsData,column,how='left',on=['tmID','year'])
+
+teamsData.rename(columns={'award': 'numOfAwards'}, inplace=True)
 #join everything into teams table joining on team and year
-teamsData = pd.merge(teamsData,points,how='left',on=['tmID','year'])
+# teamsData = pd.merge(teamsData,points,how='left',on=['tmID','year'])
 # teamsData['playersPoints']=points
 # do the same for all the other columns
-teamsData = pd.merge(teamsData,oRebounds,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,dRebounds,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,assists,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,steals,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,blocks,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,turnovers,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,pf,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,dq,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,fg,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,ft,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,three,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,points_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,oRebounds_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,dRebounds_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,assists_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,steals_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,blocks_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,turnovers_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,postPF,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,postDQ,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,fg_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,ft_post,how='left',on=['tmID','year'])
-teamsData = pd.merge(teamsData,three_post,how='left',on=['tmID','year'])
 
 
+teamsData['win%'] = (teamsData['won']/teamsData['GP']).fillna(0)
+teamsData.drop(['won'], axis=1, inplace=True)
+teamsData.drop(['GP'], axis=1, inplace=True)
+teamsData.drop(['lost'], axis=1, inplace=True)
 
-#print(teamsData[['year','tmID','points']].head(20))
-
-create_table_query = '''
-    CREATE TABLE IF NOT EXISTS merged_teams AS
-    SELECT t.*,
-    c.coachID,c.stint as cStint,c.won as cWon,c.lost as cLost,c.post_wins,c.post_losses,
-    tp.W AS tpW,
-    tp.L AS tpL,
-    sp.round,sp.series,sp.tmIdWinner,sp.tmIdLoser,sp.W as spW,sp.L as spL,
-    mp.*
-    FROM teams as t
-    LEFT JOIN coaches as c ON t.tmID= c.tmID AND t.year= c.year 
-    LEFT JOIN teams_post as tp ON t.tmID= tp.tmID AND t.year= tp.year
-    LEFT JOIN series_post as sp ON t.year= sp.year AND (t.tmID= sp.tmIDwinner OR t.tmID= sp.tmIDLoser)
-'''
-cursor.execute(create_table_query)
-
-drop_column_query = '''
-    ALTER TABLE merged_teams
-    DROP COLUMN 'year:1';
-'''
-cursor.execute(drop_column_query)
-
-drop_column_query = '''
-    ALTER TABLE merged_teams
-    DROP COLUMN 'tmID:1';
-'''
-cursor.execute(drop_column_query)
-
-# Filling the null values in the columns 'tpW' ,'tpL','spW' and 'spL' with -1 to indicate that we don't have the info for that player
-update_table_query = '''
-    update merged_Teams set tpW=-1,tpL = -1,spW=-1,spL=-1 where tpL is NULL AND tpW is NULL AND spW is NULL AND spL is NULL ; 
-'''
-
-cursor.execute(update_table_query)
-conn.commit()
+teamsData['home%'] = (teamsData['homeW']/(teamsData['homeW'] + teamsData['homeL'])).fillna(0)
+teamsData['away%'] = (teamsData['awayW']/(teamsData['awayW'] + teamsData['awayL'])).fillna(0)
+teamsData['conf%']= (teamsData['confW']/(teamsData['confW'] + teamsData['confL'])).fillna(0)
+teamsData.drop(['homeW'], axis=1, inplace=True)
+teamsData.drop(['homeL'], axis=1, inplace=True)
+teamsData.drop(['awayW'], axis=1, inplace=True)
+teamsData.drop(['awayL'], axis=1, inplace=True)
+teamsData.drop(['confW'], axis=1, inplace=True)
+teamsData.drop(['confL'], axis=1, inplace=True)
 
 
+teamsData.drop(['min'], axis=1, inplace=True)
+teamsData.drop(['attend'], axis=1, inplace=True)
+teamsData.drop(['arena'], axis=1, inplace=True)
+
+
+teamsPostData['postWinRate'] = (teamsPostData['W']/(teamsPostData['W'] + teamsPostData['L']))
+teamsPostData.drop(['W'], axis=1, inplace=True)
+teamsPostData.drop(['L'], axis=1, inplace=True)
+teamsData=pd.merge(teamsData,teamsPostData,how='left',on=['tmID','year'])
+teamsData['postWinRate'].fillna(-100, inplace=True)
+
+teamsData.to_sql('merged_teams', conn, if_exists='replace', index=False)
+
+#print(teamsData.info())
+
+# falta fazer o merge com os dados dos coaches
 
 get_table_query = '''
     SELECT * FROM merged_teams
@@ -264,7 +239,6 @@ print(train_data.info())
 
 # since there are object type columns, we need to convert them to numeric values
 
-'''
 
 le = LabelEncoder()
 
@@ -279,24 +253,17 @@ for feat in objList:
 
 input_names=list(train_data.columns)
 
-""" 
-input_data=train_data[train_data['year']<=8]
-
-input_data.remove('playoff')
- """
-
-
-for i in range(4,10):
+for i in range(8,10):
     x_train = train_data[train_data['year']<=i]
     y_train = x_train['playoff']
 
-    x_train.drop('playoff',axis=1)
+    x_train=x_train.drop('playoff',axis=1)
 
     x_test = train_data[train_data['year']==i+1]
     y_test = x_test['playoff']
-    x_test.drop('playoff',axis=1)
+    x_test=x_test.drop('playoff',axis=1)
 
-    clf= DecisionTreeClassifier(criterion='entropy', min_weight_fraction_leaf=0.01)
+    clf= DecisionTreeClassifier(criterion='log_loss',min_samples_leaf=10,min_samples_split=10)
 
 
     clf.fit(x_train, y_train)
@@ -314,18 +281,3 @@ for i in range(4,10):
     predictions = rc.predict(x_test)
     print("MODEL gradient boost")
     print(accuracy_score(y_test,predictions))
-   
-'''
-'''
-(training_inputs,
- testing_inputs,
- training_classes,
- testing_classes) = train_test_split(all_inputs, all_labels, test_size=0.25, random_state=1)
-'''
-
-
-'''
-equipa e ano - keys essenciais
-jogador nao e mt relevante, mas as estatisticas das equipas
-modelos e valores -1
-'''
