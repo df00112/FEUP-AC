@@ -62,6 +62,7 @@ playersTeamsData.drop(['lgID'], axis=1, inplace=True)
 coachesData.drop(['lgID'], axis=1, inplace=True)
 awardsPlayersData.drop(['lgID'], axis=1, inplace=True)
 teamsData.drop(['lgID'], axis=1, inplace=True)
+teamsData.drop(['franchID','confID','name'],axis=1,inplace=True)
 seriesPostData.drop(['lgIDWinner','lgIDLoser'], axis=1, inplace=True)
 teamsPostData.drop(['lgID'], axis=1, inplace=True)
 
@@ -75,19 +76,12 @@ def calculate_wins(row):
         return 1
     elif row['firstRound'] == 'L':
         return 0
-    return -1
+    return -9999
     
 teamsData.insert(9, 'playoffWins', teamsData.apply(calculate_wins, axis=1))
 teamsData.drop(['firstRound'], axis=1, inplace=True)
 teamsData.drop(['semis'], axis=1, inplace=True)
 teamsData.drop(['finals'], axis=1, inplace=True)
-
-# Filling the null values in the columns 'tpW' ,'tpL','spW' and 'spL' with -1
-#teamsData['tpW'].fillna(-1, inplace=True)
-#teamsData['tpL'].fillna(-1, inplace=True)
-#teamsData['spW'].fillna(-1, inplace=True)
-#teamsData['spL'].fillna(-1, inplace=True)
-
 
 conn = sqlite3.connect('../sqlite/database.db')
 # Tranfer data to sqlite
@@ -144,9 +138,9 @@ pf = merged_players.groupby(['tmID','year'])['PF'].mean()
 dq = merged_players.groupby(['tmID','year'])['dq'].mean()
 # new column fg% and ft% and three% defined as the ratio between the made and attempted shots
 
-merged_players['fg%'] = (merged_players['fgMade']/merged_players['fgAttempted']).fillna(0)
-merged_players['ft%'] = (merged_players['ftMade']/merged_players['ftAttempted']).fillna(0)
-merged_players['three%'] = (merged_players['threeMade']/merged_players['threeAttempted']).fillna(0)
+merged_players['fg%'] = (merged_players['fgMade']/merged_players['fgAttempted']).fillna(-9999)
+merged_players['ft%'] = (merged_players['ftMade']/merged_players['ftAttempted']).fillna(-9999)
+merged_players['three%'] = (merged_players['threeMade']/merged_players['threeAttempted']).fillna(-9999)
 
 fg=merged_players.groupby(['tmID','year'])['fg%'].mean()
 ft=merged_players.groupby(['tmID','year'])['ft%'].mean()
@@ -162,9 +156,9 @@ blocks_post=merged_players.groupby(['tmID','year'])['PostBlocks'].mean()
 turnovers_post=merged_players.groupby(['tmID','year'])['PostTurnovers'].mean()
 
 # new column fg% and ft% and three% defined as the ratio between the made and attempted shots
-merged_players['fgPost%'] = (merged_players['PostfgMade']/merged_players['PostfgAttempted']).fillna(0)
-merged_players['ftPost%'] = (merged_players['PostftMade']/merged_players['PostftAttempted']).fillna(0)
-merged_players['threePost%'] =(merged_players['PostthreeMade']/merged_players['PostthreeAttempted']).fillna(0)
+merged_players['fgPost%'] = (merged_players['PostfgMade']/merged_players['PostfgAttempted']).fillna(-9999)
+merged_players['ftPost%'] = (merged_players['PostftMade']/merged_players['PostftAttempted']).fillna(-9999)
+merged_players['threePost%'] =(merged_players['PostthreeMade']/merged_players['PostthreeAttempted']).fillna(-9999)
 
 fg_post=merged_players.groupby(['tmID','year'])['fgPost%'].mean()
 ft_post=merged_players.groupby(['tmID','year'])['ftPost%'].mean()
@@ -190,14 +184,14 @@ teamsData.rename(columns={'award': 'numOfAwards'}, inplace=True)
 # do the same for all the other columns
 
 
-teamsData['win%'] = (teamsData['won']/teamsData['GP']).fillna(0)
+teamsData['win%'] = (teamsData['won']/teamsData['GP']).fillna(0-9999)
 teamsData.drop(['won'], axis=1, inplace=True)
 teamsData.drop(['GP'], axis=1, inplace=True)
 teamsData.drop(['lost'], axis=1, inplace=True)
 
-teamsData['home%'] = (teamsData['homeW']/(teamsData['homeW'] + teamsData['homeL'])).fillna(0)
-teamsData['away%'] = (teamsData['awayW']/(teamsData['awayW'] + teamsData['awayL'])).fillna(0)
-teamsData['conf%']= (teamsData['confW']/(teamsData['confW'] + teamsData['confL'])).fillna(0)
+teamsData['home%'] = (teamsData['homeW']/(teamsData['homeW'] + teamsData['homeL'])).fillna(-9999)
+teamsData['away%'] = (teamsData['awayW']/(teamsData['awayW'] + teamsData['awayL'])).fillna(-9999)
+teamsData['conf%']= (teamsData['confW']/(teamsData['confW'] + teamsData['confL'])).fillna(-9999)
 teamsData.drop(['homeW'], axis=1, inplace=True)
 teamsData.drop(['homeL'], axis=1, inplace=True)
 teamsData.drop(['awayW'], axis=1, inplace=True)
@@ -215,22 +209,40 @@ teamsPostData['postWinRate'] = (teamsPostData['W']/(teamsPostData['W'] + teamsPo
 teamsPostData.drop(['W'], axis=1, inplace=True)
 teamsPostData.drop(['L'], axis=1, inplace=True)
 teamsData=pd.merge(teamsData,teamsPostData,how='left',on=['tmID','year'])
-teamsData['postWinRate'].fillna(-100, inplace=True)
+teamsData['postWinRate'].fillna(-9999, inplace=True)
 
 teamsData.to_sql('merged_teams', conn, if_exists='replace', index=False)
+
+testeData = teamsData.drop(teamsData.columns.difference(['tmID','year']), axis=1)
+
+teamsData['year']=teamsData['year']+1
+
+testeData=pd.merge(testeData,teamsData,how='left',on=['tmID','year'])
+
+testeData.fillna(-9999, inplace=True)
+#change the N value to 0 and Y to 1 in column playoff
+testeData['playoff'].replace(to_replace=['N','Y'], value=[0,1],inplace=True)
+
+testeData.columns = [col + '_pastYear' if col not in ['tmID','year'] else col for col in testeData.columns]
+
+testeData.to_sql('teste_data', conn, if_exists='replace', index=False)
 
 #print(teamsData.info())
 
 # falta fazer o merge com os dados dos coaches
 
 get_table_query = '''
-    SELECT * FROM merged_teams
+    SELECT * FROM teste_data
 '''
 train_data = pd.read_sql_query(get_table_query, conn)
 
+get_table_query = '''
+    SELECT * FROM merged_teams
+'''
+train_data_check = pd.read_sql_query(get_table_query, conn)
 conn.close()
 
-print(train_data.info())
+# print(train_data.info())
 # print(train_data['college'].head(20))
 
 # check if there are object type columns
@@ -246,6 +258,7 @@ objList = train_data.select_dtypes(include=['object']).columns
 
 for feat in objList:
     train_data[feat] = le.fit_transform(train_data[feat].astype(str))
+    train_data_check[feat] = le.fit_transform(train_data_check[feat].astype(str))
 
 #print(df.select_dtypes(include=['object']).columns)
 
@@ -253,20 +266,20 @@ for feat in objList:
 
 input_names=list(train_data.columns)
 
-for i in range(9,10):
+for i in range(8,10):
     x_train = train_data[train_data['year']<=i]
-    y_train = x_train['playoff']
-    x_train=x_train.drop('playoff',axis=1)
+    y_train = train_data_check[train_data_check['year']<=i]['playoff']
     
     #x_train.to_csv('x_train.csv', index=False)
     #y_train.to_csv('y_train.csv', index=False)
+
     x_test = train_data[train_data['year']==i+1]
-    y_test = x_test['playoff']
-    x_test=x_test.drop('playoff',axis=1)
+    y_test = train_data_check[train_data_check['year']==i+1]['playoff']
+    
     #x_test.to_csv('x_test.csv', index=False)
     #y_test.to_csv('y_test.csv', index=False)
 
-    clf= DecisionTreeClassifier(min_samples_leaf=50,min_samples_split=30)
+    clf= DecisionTreeClassifier()
     clf.fit(x_train, y_train)
     predictions = clf.predict(x_test)
     print("MODEL - Dtree")
