@@ -258,6 +258,9 @@ objList = train_data.select_dtypes(include=['object']).columns
 
 for feat in objList:
     train_data[feat] = le.fit_transform(train_data[feat].astype(str))
+
+objList = train_data_check.select_dtypes(include=['object']).columns
+for feat in objList:
     train_data_check[feat] = le.fit_transform(train_data_check[feat].astype(str))
 
 #print(df.select_dtypes(include=['object']).columns)
