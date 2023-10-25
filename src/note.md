@@ -1,5 +1,7 @@
 features that might matter
 
+number of teams per year influences the algorithms
+
 players_teams:
 ~~    - "playerID"            - n       ~~
 ~~    - "year"                - y       ~~
